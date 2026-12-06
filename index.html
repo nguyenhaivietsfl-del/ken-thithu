@@ -241,7 +241,7 @@ if (window.KT) KT.sync(2500);
 <script src="shared/teacher-preview.js"></script>
 <script>
 window.KEN_GUARD = {
-  active: function () { return !!(student && S && student.sid !== '__teacher__' && X && !X.done && X.E); },
+  active: function () { return !!(student && S && X && !X.done && X.E); },
   record: function (kind) { var d = day(); d.viol = (d.viol || 0) + 1; S.data.violTotal = (S.data.violTotal || 0) + 1; S.save(); if (X) { X.viol++; saveLive(); paintNav(); if (window.KT) KT.ev('viol', kind + ' · ' + X.E.t, ''); if (X.viol >= MAXV) setTimeout(function () { finish(true, 'Vi phạm quy chế ' + X.viol + ' lần – bài bị thu tự động.'); }, 300); } return d.viol; }
 };
 </script>
