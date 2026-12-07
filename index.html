@@ -227,6 +227,7 @@ function showResult(E, ans, G, txt, note) {
   h += '<div class="card"><b class="small">Phiếu trả lời (xanh = đúng, đỏ = sai):</b><div class="nav" id="nav" style="margin-top:8px">' + G.rows.map(function (x, i) { return '<button data-i="' + i + '" class="' + (x.ok ? 'ok' : 'bad') + '">' + x.n + '</button>'; }).join('') + '</div></div>';
   h += examHtml(E) + '</div>';
   app.innerHTML = h; window.scrollTo(0, 0);
+  if (txt && window.KEN_PASS) { var pl = KEN_PASS.mount({ app: 'thithu', key: E.id, title: E.t, pct: G.ok / G.n * 100, st: student }); if (pl) txt += '\n' + pl; }
   G.rows.forEach(function (x, i) {
     var qd = $('#q' + i); if (!qd) return;
     $$('.opt', qd).forEach(function (b) { var v = +b.dataset.v; if (v === x.a) b.classList.add('ok'); else if (v === x.u) b.classList.add('bad'); });
@@ -276,6 +277,7 @@ window.KEN_GUARD = {
 };
 </script>
 <script src="shared/ken-guard.js"></script>
+<script src="shared/ken-pass.js?v=1"></script>
 <script>window.KEN_ACCT = { app: 'thithu', student: 'ktt_student', keys: ['ktt_'], skip: ['ktt_view', 'ktt_live_'] };</script>
 <script src="shared/ken-account.js"></script>
 </body>
