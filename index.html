@@ -105,7 +105,30 @@ function renderLogin() {
     student = s; LSset('ktt_student', s); loadState(); updateWho(); renderHome();
   };
 }
-function needEx(id) { if (window.EXD && EXD[id]) return Promise.resolve(EXD[id]); return loadScript('data/' + id + '.js?v=' + V).then(function () { return EXD[id]; }); }
+/* ---- TRỘN ĐỀ theo từng học sinh (cố định theo HS + đề): đọc hiểu giữ thứ tự câu, chỉ đảo đáp án; phần ngữ pháp/ngôn ngữ đảo cả câu trong phạm vi phần ---- */
+function hstr(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function perm(n, R) { var p = []; for (var i = 0; i < n; i++) p.push(i); for (var j = n - 1; j > 0; j--) { var k = Math.floor(R() * (j + 1)), t = p[j]; p[j] = p[k]; p[k] = t; } return p; }
+function enc(o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).split('').reverse().join(''); }
+function lockOpts(q) { return q.tf || q.k === 'gap' || q.img || !q.o || q.o.length < 3 || q.o.some(function (o) { return /\b(both|all|none|neither) (of )?(the )?(above|answers|[A-D]\b)|\b[A-D] (and|&|or) [A-D]\b/i.test(o); }); }
+var MIXC = {};
+function mixE(E) {
+  var sid = String((student && student.sid) || 'guest').toLowerCase(), key = sid + '|' + E.id;
+  if (MIXC[key]) return MIXC[key];
+  var R = rng(hstr(key)), K = dec(E.K) || [], XP = dec(E.X) || [], nK = [], nX = [], k = 0, G = [];
+  E.g.forEach(function (g) {
+    var read = g.b && g.b.length, idx = g.q.map(function (q, j) { return j; }), ord = read ? idx : perm(g.q.length, R), nums = g.q.map(function (q) { return q.n; }), Q = [];
+    ord.forEach(function (j, pos) {
+      var q = g.q[j], a = K[k + j], q2 = {}; Object.keys(q).forEach(function (x) { q2[x] = q[x]; }); q2.n = nums[pos];
+      if (typeof a === 'number' && !lockOpts(q)) { var p = perm(q.o.length, R); q2.o = p.map(function (t) { return q.o[t]; }); a = p.indexOf(a); }
+      Q.push(q2); nK.push(a); nX.push(XP[k + j]);
+    });
+    k += g.q.length; var g2 = {}; Object.keys(g).forEach(function (x) { g2[x] = g[x]; }); g2.q = Q; G.push(g2);
+  });
+  var E2 = {}; Object.keys(E).forEach(function (x) { E2[x] = E[x]; }); E2.g = G; E2.K = enc(nK); E2.X = enc(nX); E2.mixed = 1;
+  return (MIXC[key] = E2);
+}
+function needEx(id) { if (window.EXD && EXD[id]) return Promise.resolve(mixE(EXD[id])); return loadScript('data/' + id + '.js?v=' + V).then(function () { return mixE(EXD[id]); }); }
 function renderHome() {
   if (!student || !student.email) return renderLogin();
   if (!S) loadState();
@@ -162,7 +185,7 @@ function examHtml(E) {
 function startExam(id, live) {
   needEx(id).then(function (E) {
     var dur = E.min * 60;
-    X = live && live.id === id && live.end > Date.now() ? { E: E, id: id, ans: live.ans || {}, flag: live.flag || {}, end: live.end, t0: live.t0, viol: live.viol || 0, done: false } : { E: E, id: id, ans: {}, flag: {}, end: Date.now() + dur * 1000, t0: Date.now(), viol: 0, done: false };
+    X = live && live.mix && live.id === id && live.end > Date.now() ? { E: E, id: id, ans: live.ans || {}, flag: live.flag || {}, end: live.end, t0: live.t0, viol: live.viol || 0, done: false } : { E: E, id: id, ans: {}, flag: {}, end: Date.now() + dur * 1000, t0: Date.now(), viol: 0, done: false };
     saveLive();
     var QL = qList(E);
     app.innerHTML = '<div class="topbar"><div class="t"><b>' + esc(E.t) + '</b><br><span id="cnt">0</span>/' + QL.length + ' câu đã làm · <span id="vio">vi phạm 0</span></div><div class="tm" id="tm"></div></div>' +
@@ -181,7 +204,7 @@ function startExam(id, live) {
     stopT(); TMR = setInterval(tick, 500); tick();
   }, function () { toast('Không tải được đề – kiểm tra mạng.'); });
 }
-function saveLive() { if (!X || X.done) return; LSset('ktt_live_' + student.sid, { id: X.id, t: X.E.t, ans: X.ans, flag: X.flag, end: X.end, t0: X.t0, viol: X.viol }); }
+function saveLive() { if (!X || X.done) return; LSset('ktt_live_' + student.sid, { mix: 1, id: X.id, t: X.E.t, ans: X.ans, flag: X.flag, end: X.end, t0: X.t0, viol: X.viol }); }
 function paintNav() { var n = 0; $$('#nav button').forEach(function (b) { var i = b.dataset.i, a = X.ans[i] != null; if (a) n++; b.classList.toggle('a', a); b.classList.toggle('f', !!X.flag[i]); }); var c = $('#cnt'); if (c) c.textContent = n; var v = $('#vio'); if (v) v.textContent = 'vi phạm ' + X.viol + '/' + MAXV; }
 function tick() { if (!X) return; var left = (X.end - Date.now()) / 1000, t = $('#tm'); if (t) { t.textContent = '⏱ ' + mmss(left); t.classList.toggle('low', left < 300); } if (left <= 0) finish(true, 'Hết giờ – bài đã được nộp tự động.'); }
 function grade(E, ans) { var K = dec(E.K) || [], ok = 0, rows = []; qList(E).forEach(function (x, i) { var a = K[i], u = ans[i], g = okAns(a, u); if (g) ok++; rows.push({ n: x.q.n, u: u, a: a, ok: g, q: x.q }); }); return { ok: ok, n: rows.length, rows: rows }; }
@@ -189,7 +212,7 @@ function finish(auto, why) {
   if (!X || X.done) return; X.done = true; stopT();
   var E = X.E, G = grade(E, X.ans), secs = Math.min(E.min * 60, Math.round((Date.now() - X.t0) / 1000)), st = student, K = KIND[E.kind];
   LSset('ktt_live_' + student.sid, null);
-  var r = S.data.res[E.id] || { tries: 0, best: 0 }; r.tries++; r.best = Math.max(r.best, G.ok); r.last = G.ok; r.at = today(); r.ts = Date.now(); r.ans = X.ans; r.t = E.t; r.kind = E.kind; r.secs = secs; r.viol = X.viol; S.data.res[E.id] = r;
+  var r = S.data.res[E.id] || { tries: 0, best: 0 }; r.tries++; r.best = Math.max(r.best, G.ok); r.last = G.ok; r.at = today(); r.ts = Date.now(); r.ans = X.ans; r.mix = 1; r.t = E.t; r.kind = E.kind; r.secs = secs; r.viol = X.viol; S.data.res[E.id] = r;
   var d = day(); d.ex = (d.ex || 0) + 1; S.save();
   var sc = K.scale(G.ok, G.n);
   if (window.KT) KT.ev('exam', E.t, Math.round(G.ok / G.n * 100), { ok: G.ok, n: G.n, pass: G.ok / G.n >= .5, mins: Math.round(secs / 6) / 10, viol: X.viol, auto: !!auto, answers: G.rows.map(function (x) { return (x.ok ? '✓ ' : '✗ ') + 'Câu ' + x.n + ': HS ' + showA(x.u, x.q) + (x.ok ? '' : ' · Đúng ' + showA(x.a, x.q)); }) });
@@ -220,7 +243,7 @@ function renderDone() {
   var h = '<div class="card"><h2>📂 Bài đã làm (' + L.length + ')</h2><p class="small muted">Bấm để xem lại bài làm gần nhất, đáp án và giải thích.</p><table class="st"><tr><th>Đề</th><th>Lần gần nhất</th><th>Cao nhất</th><th>Ngày</th></tr>';
   L.forEach(function (x, i) { h += '<tr style="cursor:pointer" data-i="' + i + '"><td>' + esc(x.r.t) + '</td><td>' + x.r.last + '</td><td>' + x.r.best + '</td><td>' + esc(x.r.at) + '</td></tr>'; });
   $('#tb').innerHTML = h + '</table>' + (L.length ? '' : '<p>Em chưa làm đề nào.</p>') + '</div>';
-  $$('tr[data-i]').forEach(function (t) { t.onclick = function () { var x = L[+t.dataset.i]; needEx(x.k).then(function (E) { var G = grade(E, x.r.ans || {}); X = { done: true }; showResult(E, x.r.ans || {}, G, '', ''); }); }; });
+  $$('tr[data-i]').forEach(function (t) { t.onclick = function () { var x = L[+t.dataset.i]; needEx(x.k).then(function (E) { if (!x.r.mix) E = EXD[x.k]; var G = grade(E, x.r.ans || {}); X = { done: true }; showResult(E, x.r.ans || {}, G, '', ''); }); }; });
 }
 /* ===================== THEO DÕI ===================== */
 (function () {
