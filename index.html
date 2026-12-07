@@ -134,12 +134,12 @@ function renderHome() {
   if (!student || !student.email) return renderLogin();
   if (!S) loadState();
   var live = LSget('ktt_live_' + student.sid, null);
-  var T = [['tn', '🎓', 'TN THPT'], ['hsa', '🏛️', 'HSA · QDA'], ['bca', '👮', 'BCA'], ['apt', '🌴', 'V-ACT'], ['vsat', '🎯', 'V-SAT'], ['done', '📂', 'Bài đã làm']];
+  var T = [['tn', '🎓', 'TN THPT'], ['hsa', '🏛️', 'HSA · QDA'], ['bca', '👮', 'BCA'], ['apt', '🌴', 'V-ACT'], ['vsat', '🎯', 'V-SAT'], ['toan', '🧮', 'TOÁN – TN THPT'], ['done', '📂', 'Bài đã làm']];
   var h = '<div class="wrap"><div class="tabs">' + T.map(function (t) { return '<button class="tab' + (view.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + (t[0] === 'done' ? ' (' + Object.keys(S.data.res).length + ')' : '') + '</button>'; }).join('') + '</div>';
   if (live && live.end > Date.now()) h += '<div class="card" style="border:2px solid #f59e0b"><b>⏳ Em đang làm dở đề: ' + esc(live.t) + '</b><br><span class="small">Thời gian vẫn tiếp tục chạy. Còn ' + mmss((live.end - Date.now()) / 1000) + '.</span><div class="row" style="margin-top:8px"><button class="btn pri" id="resume">Tiếp tục làm bài</button></div></div>';
   h += '<div id="tb"></div></div>';
   app.innerHTML = h;
-  $$('.tab').forEach(function (b) { b.onclick = function () { view.tab = b.dataset.t; LSset('ktt_view', view); renderHome(); }; });
+  $$('.tab').forEach(function (b) { b.onclick = function () { if (b.dataset.t === 'toan') { location.href = 'toan/'; return; } view.tab = b.dataset.t; LSset('ktt_view', view); renderHome(); }; });
   if ($('#resume')) $('#resume').onclick = function () { startExam(live.id, live); };
   if (view.tab === 'done') return renderDone();
   var K = KIND[view.tab], L = (window.EXMETA || {})[view.tab] || [];
