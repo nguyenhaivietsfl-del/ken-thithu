@@ -61,9 +61,9 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:20px 10px}
 <main id="app"></main>
 <footer>Created by Nguyen Hai Viet – Lecturer at School of Foreign Languages, Thai Nguyen University<br>Đề thi theo cấu trúc hiện hành · tính giờ như thi thật · nộp bài tự động khi hết giờ</footer>
 <script src="shared/ken-config.js?v=20261206"></script>
-<script src="data/meta.js?v=20261206"></script>
+<script src="data/meta.js?v=20261211"></script>
 <script>
-var V = '20261206', app = document.getElementById('app');
+var V = '20261211', app = document.getElementById('app');
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -81,7 +81,7 @@ var KIND = {
   tn: { name: 'TN THPT (các Sở)', icon: '🎓', exam: 'Kỳ thi tốt nghiệp THPT – môn Tiếng Anh', fmt: '40 câu trắc nghiệm · 50 phút · thang điểm 10 (0,25 điểm/câu)', scale: function (ok, n) { return (Math.round(ok / n * 10 * 100) / 100) + ' / 10 điểm'; } },
   hsa: { name: 'HSA (ĐHQG HN) · QDA', icon: '🏛️', exam: 'ĐGNL HSA – Phần 3 Tiếng Anh (dùng chung luyện QDA)', fmt: '50 câu · 60 phút · 50 điểm (1 điểm/câu)', scale: function (ok, n) { return ok + ' / ' + n + ' điểm'; } },
   bca: { name: 'BCA (Công an)', icon: '👮', exam: 'Bài thi đánh giá CAND – chủ đề Ngôn ngữ Anh', fmt: '20 câu · 25 phút (quy đổi theo tỉ lệ thời gian của bài thi 180 phút) · 15 điểm', scale: function (ok, n) { return (Math.round(ok * 0.75 * 100) / 100) + ' / 15 điểm'; } },
-  vsat: { name: 'V-SAT (ĐH Thái Nguyên)', icon: '🎯', exam: 'Đánh giá đầu vào đại học V-SAT – môn Tiếng Anh (mức C1–C2)', fmt: '24 câu (52 ý chấm) · 60 phút · Đúng/Sai – Đọc hiểu – Ghép nối – Điền 1 từ · quy đổi thang 150', scale: function (ok, n) { return Math.round(ok / n * 150) + ' / 150 điểm (quy đổi)'; } },
+  vsat: { name: 'V-SAT (ĐH Thái Nguyên)', icon: '🎯', exam: 'Đánh giá đầu vào đại học V-SAT – môn Tiếng Anh (chọn LEVEL 1 hoặc LEVEL 2)', fmt: '24 câu (52 ý chấm) · 60 phút · Đúng/Sai – Đọc hiểu – Ghép nối – Điền 1 từ · quy đổi thang 150', scale: function (ok, n) { return Math.round(ok / n * 150) + ' / 150 điểm (quy đổi)'; } },
   apt: { name: 'V-ACT (ĐHQG HCM)', icon: '🌴', exam: 'ĐGNL ĐHQG TP.HCM (V-ACT) – phần Tiếng Anh', fmt: '30 câu · 38 phút (quy đổi theo tỉ lệ 120 câu/150 phút)', scale: function (ok, n) { return ok + ' / ' + n + ' câu đúng'; } }
 };
 var MAXV = 5;
@@ -142,12 +142,14 @@ function renderHome() {
   $$('.tab').forEach(function (b) { b.onclick = function () { if (b.dataset.t === 'toan') { location.href = 'toan/'; return; } view.tab = b.dataset.t; LSset('ktt_view', view); renderHome(); }; });
   if ($('#resume')) $('#resume').onclick = function () { startExam(live.id, live); };
   if (view.tab === 'done') return renderDone();
-  var K = KIND[view.tab], L = (window.EXMETA || {})[view.tab] || [];
-  var x = '<div class="card"><h2>' + K.icon + ' ' + esc(K.exam) + '</h2><p class="small"><b>Cấu trúc:</b> ' + esc(K.fmt) + '</p><p class="small muted">Khi vào thi: đồng hồ đếm ngược, hết giờ tự nộp. <b>Không thoát tab, mở ứng dụng khác, chia đôi hay thu nhỏ màn hình</b> – vi phạm ' + MAXV + ' lần bài sẽ bị thu tự động. Làm xong xem điểm, đáp án và giải thích.</p><div class="grid">';
+  var K = KIND[view.tab], L = (window.EXMETA || {})[view.tab] || [], LVS = '';
+  if (view.tab === 'vsat') { var vl = view.vlv || 1; L = L.filter(function (e) { return (e.lv || 2) === vl; }); LVS = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn' + (vl === 1 ? ' pri' : ' ghost') + '" id="vl1">🟢 LEVEL 1 (B1–B2)</button><button class="btn' + (vl === 2 ? ' pri' : ' ghost') + '" id="vl2">🟠 LEVEL 2 (B2–C1)</button></div><p class="small muted">' + (vl === 1 ? 'LEVEL 1: mức B1–B2, tương đương đề minh họa V-SAT (khoảng 15% câu C1).' : 'LEVEL 2: mức B2–C1, khó hơn đề minh họa một bậc.') + '</p>'; }
+  var x = '<div class="card"><h2>' + K.icon + ' ' + esc(K.exam) + '</h2><p class="small"><b>Cấu trúc:</b> ' + esc(K.fmt) + '</p>' + LVS + '<p class="small muted">Khi vào thi: đồng hồ đếm ngược, hết giờ tự nộp. <b>Không thoát tab, mở ứng dụng khác, chia đôi hay thu nhỏ màn hình</b> – vi phạm ' + MAXV + ' lần bài sẽ bị thu tự động. Làm xong xem điểm, đáp án và giải thích.</p><div class="grid">';
   L.forEach(function (e) { var r = S.data.res[e.id]; x += '<button class="tile' + (r ? ' done' : '') + '" data-id="' + e.id + '"><b>' + esc(e.t) + '</b><span class="small muted">' + e.nq + ' câu · ' + e.min + ' phút</span>' + (r ? '<br><span class="pill ok">Đã làm ' + r.tries + ' lần · cao nhất ' + r.best + '/' + e.nq + '</span>' : '') + '</button>'; });
   if (!L.length) x += '<p>Đang cập nhật…</p>';
   $('#tb').innerHTML = x + '</div></div>';
   $$('.tile[data-id]').forEach(function (b) { b.onclick = function () { intro(b.dataset.id); }; });
+  [1, 2].forEach(function (n) { var b = $('#vl' + n); if (b) b.onclick = function () { view.vlv = n; LSset('ktt_view', view); renderHome(); }; });
 }
 function intro(id) {
   var m = null; Object.keys(EXMETA).forEach(function (k) { EXMETA[k].forEach(function (e) { if (e.id === id) m = e; }); });
