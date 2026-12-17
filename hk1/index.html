@@ -99,6 +99,7 @@ function copyText(u, msg) { (navigator.clipboard ? navigator.clipboard.writeText
 function loadScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 function dec(s) { try { var b = atob(String(s).split('').reverse().join('')); return JSON.parse(decodeURIComponent(escape(b))); } catch (e) { return null; } }
 var SCH = { tn: { name: 'THPT Thái Nguyên', short: 'Thái Nguyên', icon: '🏫', units: 'Đề cương HK I' }, tt: { name: 'THPT Tức Tranh', short: 'Tức Tranh', icon: '🌾', units: 'Unit 1 – 4' }, vng: { name: 'THPT Võ Nguyên Giáp', short: 'Võ Nguyên Giáp', icon: '⭐', units: 'Unit 3 – 5' } };
+var SCHL = { ken: { name: 'KEN CLASSES', short: 'KEN CLASSES', icon: '🌙' }, tn: SCH.tn, tt: SCH.tt, vng: SCH.vng };
 var FMT = {
   tt10: 'Nghe 5 câu · Ngôn ngữ 20 câu · Đọc 10 câu (35 câu trắc nghiệm = 7 điểm) + Viết 8 câu tự luận (3 điểm)',
   tt11: 'Nghe 5 câu · Ngôn ngữ 20 câu · Đọc 10 câu (35 câu trắc nghiệm = 7 điểm) + Viết 8 câu tự luận (3 điểm)',
@@ -111,7 +112,7 @@ var FMT = {
 };
 var MAXV = 5;
 var student = LSget(P + 'student', null), S = null, X = null;
-var view = LSget(P + 'view', null) || { tab: student && student.sc && student.kg ? (student.sc === 'tn' ? 'tndc' : student.sc + student.kg) : 'tt10' };
+var view = LSget(P + 'view', null) || { tab: student && student.sc && student.kg ? (student.sc === 'tn' ? 'tndc' : student.sc === 'ken' ? (student.kg === '10' ? 'tndc' : 'tt' + student.kg) : student.sc + student.kg) : 'tt10' };
 function sk() { return P + 'state_' + String((student && student.sid) || 'guest').toLowerCase(); }
 function loadState() { var d = LSget(sk(), null) || {}; d.res = d.res || {}; d.days = d.days || {}; S = { data: d, save: function () { LSset(sk(), S.data); } }; }
 function day() { var t = today(); S.data.days[t] = S.data.days[t] || {}; return S.data.days[t]; }
@@ -119,29 +120,29 @@ function updateWho() { $('#who').innerHTML = student ? esc(student.name) + (stud
 function kindName(k) { if (k === 'tndc') return 'Đề cương – THPT Thái Nguyên'; return 'Tiếng Anh ' + k.replace(/\D/g, '') + ' – ' + SCH[k.replace(/\d/g, '')].name; }
 function renderLogin() {
   var st = student || {};
-  app.innerHTML = '<div class="wrap"><div class="card" style="max-width:580px;margin:3vh auto"><div class="luck" style="margin-bottom:10px"><span class="m">🐰📚</span>Chào các em! Chúc các em ôn tập thật vui và thi học kì thật tốt nhé! 🍀</div><h1>Ôn thi cuối học kì I – Tiếng Anh</h1><p class="muted small"><b>THPT Thái Nguyên</b> (lớp 10): ôn theo từng phần của đề cương + 10 đề luyện thi. <b>THPT Tức Tranh</b> (Unit 1–4) và <b>THPT Võ Nguyên Giáp</b> (Unit 3–5): mỗi khối <b>10, 11, 12</b> có 20 đề theo đúng ma trận đề kiểm tra cuối kì I. Mỗi đề làm trong <b>50 phút</b> (phần luyện đề cương tính giờ theo số câu), hết giờ tự nộp; mỗi em nhận một bản <b>trộn câu/đáp án riêng</b>. Rời trang, chuyển tab, chia đôi màn hình đều bị ghi vi phạm – quá ' + MAXV + ' lần bài bị thu. Làm xong có ngay điểm, đáp án và lời giải thích từng câu.</p>' +
+  app.innerHTML = '<div class="wrap"><div class="card" style="max-width:580px;margin:3vh auto"><div class="luck" style="margin-bottom:10px"><span class="m">🐰📚</span>Chào các em! Chúc các em ôn tập thật vui và thi học kì thật tốt nhé! 🍀</div><h1>Ôn thi cuối học kì I – Tiếng Anh</h1><p class="muted small"><b>THPT Thái Nguyên</b> (lớp 10): ôn theo từng phần của đề cương + 10 đề luyện thi. <b>THPT Tức Tranh</b> (Unit 1–4) và <b>THPT Võ Nguyên Giáp</b> (Unit 3–5): mỗi khối <b>10, 11, 12</b> có 20 đề theo đúng ma trận đề kiểm tra cuối kì I. Học viên <b>KEN CLASSES</b> chọn được tất cả bộ đề của ba trường. Mỗi đề làm trong <b>50 phút</b> (phần luyện đề cương tính giờ theo số câu), hết giờ tự nộp; mỗi em nhận một bản <b>trộn câu/đáp án riêng</b>. Rời trang, chuyển tab, chia đôi màn hình đều bị ghi vi phạm – quá ' + MAXV + ' lần bài bị thu. Làm xong có ngay điểm, đáp án và lời giải thích từng câu.</p>' +
     '<form id="lf"><h3>Thông tin học sinh</h3><label class="f">Họ và tên</label><input class="in" name="name" required value="' + esc(st.name || '') + '"><label class="f">Mã học sinh (hoặc số điện thoại)</label><input class="in" name="sid" required value="' + esc(st.sid || '') + '">' +
-    '<label class="f">Em học trường nào? (bấm chọn)</label><div class="schb">' + ['tn', 'tt', 'vng'].map(function (k) { return '<button type="button" class="btn scb' + (st.sc === k ? ' pri' : '') + '" data-k="' + k + '">' + SCH[k].icon + ' ' + SCH[k].name + '</button>'; }).join('') + '</div><input type="hidden" name="school" value="' + esc(st.school || '') + '"><input type="hidden" name="sc" value="' + esc(st.sc || '') + '">' +
+    '<label class="f">Em học trường nào? (bấm chọn)</label><div class="schb">' + ['ken', 'tn', 'tt', 'vng'].map(function (k) { return '<button type="button" class="btn scb' + (st.sc === k ? ' pri' : '') + '" data-k="' + k + '">' + SCHL[k].icon + ' ' + SCHL[k].name + '</button>'; }).join('') + '</div><input type="hidden" name="school" value="' + esc(st.school || '') + '"><input type="hidden" name="sc" value="' + esc(st.sc || '') + '">' +
     '<label class="f">Em ôn thi khối nào? (bấm chọn)</label><div class="schb">' + ['10', '11', '12'].map(function (g) { return '<button type="button" class="btn kgb' + (st.kg === g ? ' pri' : '') + '" data-g="' + g + '">Lớp ' + g + '</button>'; }).join('') + '</div><input type="hidden" name="kg" value="' + esc(st.kg || '') + '">' +
     '<div style="display:flex;gap:10px"><div style="flex:2"><label class="f">Lớp</label><select class="in" name="cls" id="clsSel"></select><input class="in" id="clsTxt" placeholder="VD: 10A1" style="display:none" value="' + esc(st.cls || '') + '"></div><div style="flex:1"><label class="f">STT (theo DS điểm danh)</label><select class="in" name="stt"><option value="">– Chọn –</option>' + (function () { var h = ''; for (var i = 1; i <= 100; i++) h += '<option' + (+st.stt === i ? ' selected' : '') + '>' + i + '</option>'; return h; })() + '</select></div></div><label class="f">Giáo viên phụ trách</label><input class="in" name="teacher" required list="kenT" value="' + esc(st.teacher || '') + '"><datalist id="kenT">' + (window.KEN_TEACHERS || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist><div class="err" id="lerr"></div><button class="btn pri big">Vào phòng thi 🚀</button></form></div></div>';
   var f = $('#lf');
-  var CL = { vng: ['I', 'I1', 'D', 'D1', 'D2', 'T', 'H', 'P', 'K', 'K01', 'K02', 'D01', 'D02'], tt: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'], tn: null };
+  var CL = { vng: ['I', 'I1', 'D', 'D1', 'D2', 'T', 'H', 'P', 'K', 'K01', 'K02', 'D01', 'D02'], tt: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'], tn: null, ken: (function () { var a = []; for (var i = 13; i <= 30; i++) a.push('KEN A' + i); return a; })() };
   function fillCls() { var sc = f.sc.value, kg = f.kg.value, sel = $('#clsSel'), tx = $('#clsTxt');
     $$('.kgb').forEach(function (b) { var off = sc === 'tn' && b.dataset.g !== '10'; b.disabled = off; if (off && b.classList.contains('pri')) { b.classList.remove('pri'); f.kg.value = ''; kg = ''; } });
     if (sc === 'tn' && !kg) { f.kg.value = kg = '10'; $$('.kgb').forEach(function (b) { b.classList.toggle('pri', b.dataset.g === '10'); }); }
-    sel.style.display = sc === 'tn' ? 'none' : ''; tx.style.display = sc === 'tn' ? '' : 'none'; if (sc === 'tn') return; if (!sc || !kg) { sel.innerHTML = '<option value="">– Chọn trường và khối trước –</option>'; return; } sel.innerHTML = '<option value="">– Chọn lớp –</option>' + CL[sc].map(function (c) { var v = kg + c; return '<option' + (st.cls === v ? ' selected' : '') + '>' + v + '</option>'; }).join(''); }
-  $$('.scb').forEach(function (b) { b.onclick = function () { $$('.scb').forEach(function (x) { x.classList.remove('pri'); }); b.classList.add('pri'); f.sc.value = b.dataset.k; f.school.value = SCH[b.dataset.k].name; fillCls(); }; });
+    sel.style.display = sc === 'tn' ? 'none' : ''; tx.style.display = sc === 'tn' ? '' : 'none'; if (sc === 'tn') return; if (!sc || !kg) { sel.innerHTML = '<option value="">– Chọn trường và khối trước –</option>'; return; } sel.innerHTML = '<option value="">– Chọn lớp –</option>' + CL[sc].map(function (c) { var v = sc === 'ken' ? c : kg + c; return '<option' + (st.cls === v ? ' selected' : '') + '>' + v + '</option>'; }).join(''); }
+  $$('.scb').forEach(function (b) { b.onclick = function () { $$('.scb').forEach(function (x) { x.classList.remove('pri'); }); b.classList.add('pri'); f.sc.value = b.dataset.k; f.school.value = SCHL[b.dataset.k].name; fillCls(); }; });
   $$('.kgb').forEach(function (b) { b.onclick = function () { $$('.kgb').forEach(function (x) { x.classList.remove('pri'); }); b.classList.add('pri'); f.kg.value = b.dataset.g; fillCls(); }; });
   fillCls();
   f.onsubmit = function (e) {
     e.preventDefault();
-    var s = { name: f.name.value.trim(), sid: f.sid.value.trim(), school: f.school.value.trim(), sc: f.sc.value, kg: f.kg.value, cls: (f.sc.value === 'tn' ? $('#clsTxt').value : f.cls.value).trim().toUpperCase().replace(/\s+/g, ''), stt: f.stt.value, teacher: f.teacher.value.trim() };
+    var s = { name: f.name.value.trim(), sid: f.sid.value.trim(), school: f.school.value.trim(), sc: f.sc.value, kg: f.kg.value, cls: f.sc.value === 'tn' ? $('#clsTxt').value.trim().toUpperCase().replace(/\s+/g, '') : f.cls.value.trim(), stt: f.stt.value, teacher: f.teacher.value.trim() };
     if (!s.sc) { $('#lerr').textContent = 'Em bấm chọn trường nhé.'; return; }
     if (!s.kg) { $('#lerr').textContent = 'Em bấm chọn khối Lớp 10, 11 hoặc 12 nhé.'; return; }
     if (!s.cls) { $('#lerr').textContent = 'Em chọn lớp nhé.'; return; }
     if (!s.stt) { $('#lerr').textContent = 'Em chọn số thứ tự (STT) theo danh sách điểm danh nhé.'; return; }
     if (!s.name || !s.sid || !s.teacher) { $('#lerr').textContent = 'Em điền đủ thông tin nhé.'; return; }
-            view.tab = s.sc === 'tn' ? 'tndc' : s.sc + s.kg; LSset(P + 'view', view);
+            view.tab = s.sc === 'tn' ? 'tndc' : s.sc === 'ken' ? (s.kg === '10' ? 'tndc' : 'tt' + s.kg) : s.sc + s.kg; LSset(P + 'view', view);
     student = s; LSset(P + 'student', s); loadState(); updateWho(); renderHome();
   };
 }
@@ -181,11 +182,11 @@ function renderHome() {
   if (!student.sc || !student.kg || !student.stt) return renderLogin();
   if (!S) loadState();
   var live = LSget(P + 'live_' + student.sid, null), sc = (view.tab || '').replace(/\d|dc$/g, '') || student.sc;
-  if (!SCH[sc]) sc = student.sc;
+  if (!SCH[sc]) sc = SCH[student.sc] ? student.sc : 'tt';
   var T = sc === 'tn' ? [['tndc', '📘', 'Ôn theo đề cương'], ['tn10', '📝', '10 đề luyện thi']] : ['10', '11', '12'].map(function (g) { return [sc + g, g === '10' ? '🔟' : g === '11' ? '📗' : '🎓', 'Lớp ' + g + ' · ' + SCH[sc].short]; });
   T.push(['done', '📂', 'Bài đã làm']);
-  var h = '<div class="wrap"><div class="tabs">' + T.map(function (t) { return '<button class="tab' + (view.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + (t[0] === 'done' ? ' (' + Object.keys(S.data.res).length + ')' : '') + '</button>'; }).join('') + '</div>';
-  h += '<div class="small" style="text-align:right;margin:-4px 4px 6px">Xem đề trường khác: ' + ['tn', 'tt', 'vng'].filter(function (k) { return k !== sc; }).map(function (k) { return '<a href="#" class="osch" data-k="' + k + '" style="color:#7c3aed;font-weight:800">' + SCH[k].short + '</a>'; }).join(' · ') + '</div>';
+  var schRow = '<div class="row" style="margin:8px 0 2px;gap:6px"><span class="small" style="font-weight:800;color:#6d28d9">' + (student.sc === 'ken' ? '🌙 KEN CLASSES – chọn bộ đề:' : 'Bộ đề các trường:') + '</span>' + ['tn', 'tt', 'vng'].map(function (k) { return '<button class="btn osch' + (k === sc ? ' pri' : ' ghost') + '" data-k="' + k + '" style="padding:6px 12px;font-size:13px">' + SCH[k].icon + ' ' + SCH[k].short + '</button>'; }).join('') + '</div>';
+  var h = '<div class="wrap">' + schRow + '<div class="tabs">' + T.map(function (t) { return '<button class="tab' + (view.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + (t[0] === 'done' ? ' (' + Object.keys(S.data.res).length + ')' : '') + '</button>'; }).join('') + '</div>';
   if (live && live.end > Date.now()) h += '<div class="card" style="border:2px solid #f59e0b"><b>⏳ Em đang làm dở đề: ' + esc(live.t) + '</b><br><span class="small">Thời gian vẫn tiếp tục chạy. Còn ' + mmss((live.end - Date.now()) / 1000) + '.</span><div class="row" style="margin-top:8px"><button class="btn pri" id="resume">Tiếp tục làm bài</button></div></div>';
   h += '<div id="tb"></div></div>';
   app.innerHTML = h;

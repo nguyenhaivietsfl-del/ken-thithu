@@ -68,17 +68,17 @@ function load() {
 }
 function filtered(skipBest) {
   var q = F.q.toLowerCase(), from = F.from ? new Date(F.from).getTime() : 0;
-  var L = ROWS.filter(function (r) { return (!F.sc || r.sc === F.sc) && (!F.kg || r.kg === F.kg) && (!F.cls || String(r.cls).toUpperCase().replace(/\s/g, '') === F.cls) && (!F.id || r.id === F.id) && (!q || (r.name + ' ' + r.sid).toLowerCase().indexOf(q) >= 0) && (!from || +r.at >= from); });
+  var L = ROWS.filter(function (r) { return (!F.sc || (F.sc === 'ken' ? /KEN/i.test(r.school) : r.sc === F.sc)) && (!F.kg || r.kg === F.kg) && (!F.cls || String(r.cls).toUpperCase().replace(/\s/g, '') === F.cls) && (!F.id || r.id === F.id) && (!q || (r.name + ' ' + r.sid).toLowerCase().indexOf(q) >= 0) && (!from || +r.at >= from); });
   if (F.best && !skipBest) { var m = {}; L.forEach(function (r) { var k = r.sid + '|' + r.id; if (!m[k] || r.pts > m[k].pts) m[k] = r; }); L = L.filter(function (r) { return m[r.sid + '|' + r.id] === r; }); }
   return L;
 }
 function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }).sort(function (x, y) { return String(x).localeCompare(String(y), 'vi', { numeric: true }); }); }
 function filtersHtml() {
-  var base = ROWS.filter(function (r) { return (!F.sc || r.sc === F.sc) && (!F.kg || r.kg === F.kg); });
+  var base = ROWS.filter(function (r) { return (!F.sc || (F.sc === 'ken' ? /KEN/i.test(r.school) : r.sc === F.sc)) && (!F.kg || r.kg === F.kg); });
   var cls = uniq(base.map(function (r) { return String(r.cls).toUpperCase().replace(/\s/g, ''); }));
-  var tests = []; ['tn', 'tt', 'vng'].forEach(function (s) { ['dc', '10', '11', '12'].forEach(function (g) { var key = g === 'dc' ? (s === 'tn' ? 'tndc' : '') : s + g; if (key && (!F.sc || F.sc === s) && (!F.kg || F.kg === g || (g === 'dc' && F.kg === '10'))) (EXMETA[key] || []).forEach(function (e) { tests.push(e); }); }); });
+  var tests = []; ['tn', 'tt', 'vng'].forEach(function (s) { ['dc', '10', '11', '12'].forEach(function (g) { var key = g === 'dc' ? (s === 'tn' ? 'tndc' : '') : s + g; if (key && (!F.sc || F.sc === 'ken' || F.sc === s) && (!F.kg || F.kg === g || (g === 'dc' && F.kg === '10'))) (EXMETA[key] || []).forEach(function (e) { tests.push(e); }); }); });
   return '<div class="row">' +
-    '<select id="fsc"><option value="">Tất cả trường</option><option value="tn"' + (F.sc === 'tn' ? ' selected' : '') + '>THPT Thái Nguyên</option><option value="tt"' + (F.sc === 'tt' ? ' selected' : '') + '>THPT Tức Tranh</option><option value="vng"' + (F.sc === 'vng' ? ' selected' : '') + '>THPT Võ Nguyên Giáp</option></select>' +
+    '<select id="fsc"><option value="">Tất cả trường</option><option value="ken"' + (F.sc === 'ken' ? ' selected' : '') + '>🌙 HS KEN CLASSES (mọi bộ đề)</option><option value="tn"' + (F.sc === 'tn' ? ' selected' : '') + '>THPT Thái Nguyên</option><option value="tt"' + (F.sc === 'tt' ? ' selected' : '') + '>THPT Tức Tranh</option><option value="vng"' + (F.sc === 'vng' ? ' selected' : '') + '>THPT Võ Nguyên Giáp</option></select>' +
     '<select id="fkg"><option value="">Tất cả khối</option>' + ['10', '11', '12'].map(function (g) { return '<option' + (F.kg === g ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select>' +
     '<select id="fcls"><option value="">Tất cả lớp</option>' + cls.map(function (c) { return '<option' + (F.cls === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
     '<select id="fid"><option value="">Tất cả đề</option>' + tests.map(function (e) { return '<option value="' + e.id + '"' + (F.id === e.id ? ' selected' : '') + '>' + esc(e.t) + '</option>'; }).join('') + '</select>' +
@@ -101,12 +101,12 @@ function renderRes() {
   var L2 = L, avg = L.length ? L.reduce(function (a, r) { return a + (+r.pts || 0); }, 0) / L.length : 0;
   var h = '<div class="card"><div class="row"><span class="stat"><b>' + L.length + '</b>bài</span><span class="stat"><b>' + uniq(L.map(function (r) { return r.sid; })).length + '</b>học sinh</span><span class="stat"><b>' + vn(avg) + '</b>điểm TB</span><span class="stat"><b>' + L.filter(function (r) { return r.pts >= 5; }).length + '</b>bài ≥ 5</span><span class="stat"><b>' + L.filter(function (r) { return r.viol > 0; }).length + '</b>bài có vi phạm</span><span style="flex:1"></span><button class="btn" id="csv">⬇️ Tải Excel (CSV)</button></div>';
   h += '<div class="wrapt" style="margin-top:8px"><table><tr><th>Lúc nộp</th><th>Lớp</th><th>STT</th><th>Họ tên</th><th>Mã HS</th><th>Trường</th><th>Đề</th><th>Điểm</th><th>Đúng</th><th>Thời gian</th><th>Vi phạm</th><th>Ghi chú</th></tr>' +
-    L.map(function (r, i) { return '<tr class="cl" data-i="' + i + '"><td>' + dt(r.at) + '</td><td>' + esc(r.cls) + '</td><td>' + esc(r.stt) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.sid) + '</td><td>' + esc(SCN[r.sc] || r.school) + '</td><td>' + esc(String(r.t).split(' – ')[0]) + '</td><td class="pt ' + ptc(r.pts) + '">' + vn(r.pts) + '</td><td>' + r.ok + '/' + r.n + '</td><td>' + mmss(r.secs) + '</td><td>' + (r.viol ? '⚠️ ' + r.viol : '') + '</td><td class="small">' + (r.auto ? 'Tự nộp' : '') + '</td></tr>'; }).join('') + '</table></div>' + (L.length ? '' : '<p class="muted">Chưa có bài nộp phù hợp bộ lọc.</p>') + '</div>';
+    L.map(function (r, i) { return '<tr class="cl" data-i="' + i + '"><td>' + dt(r.at) + '</td><td>' + esc(r.cls) + '</td><td>' + esc(r.stt) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.sid) + '</td><td>' + esc(r.school || SCN[r.sc]) + '</td><td>' + esc(String(r.t).replace(/ · Tiếng Anh (\d+) – THPT /, ' · $1 · ').replace('Đề cương · ', 'ĐC · ')) + '</td><td class="pt ' + ptc(r.pts) + '">' + vn(r.pts) + '</td><td>' + r.ok + '/' + r.n + '</td><td>' + mmss(r.secs) + '</td><td>' + (r.viol ? '⚠️ ' + r.viol : '') + '</td><td class="small">' + (r.auto ? 'Tự nộp' : '') + '</td></tr>'; }).join('') + '</table></div>' + (L.length ? '' : '<p class="muted">Chưa có bài nộp phù hợp bộ lọc.</p>') + '</div>';
   $('#body').innerHTML = h;
   $$('tr.cl').forEach(function (t) { t.onclick = function () { detail(L[+t.dataset.i]); }; });
   $('#csv').onclick = function () {
     var head = ['Lúc nộp', 'Họ tên', 'Mã HS', 'Trường', 'Khối', 'Lớp', 'STT', 'GV', 'Đề', 'Điểm', 'Câu đúng', 'Tổng câu', 'Thời gian (phút)', 'Vi phạm', 'Tự nộp'];
-    var rows = L.map(function (r) { return [new Date(r.at).toLocaleString('vi-VN'), r.name, r.sid, SCN[r.sc] || r.school, r.kg, r.cls, r.stt, r.teacher, r.t, vn(r.pts), r.ok, r.n, vn(r.secs / 60), r.viol, r.auto ? 'x' : '']; });
+    var rows = L.map(function (r) { return [new Date(r.at).toLocaleString('vi-VN'), r.name, r.sid, r.school || SCN[r.sc], r.kg, r.cls, r.stt, r.teacher, r.t, vn(r.pts), r.ok, r.n, vn(r.secs / 60), r.viol, r.auto ? 'x' : '']; });
     var csv = '\ufeff' + [head].concat(rows).map(function (a) { return a.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Ket qua on thi HK1 - ' + new Date().toLocaleDateString('vi-VN').replace(/\//g, '.') + '.csv'; a.click();
   };
@@ -139,7 +139,7 @@ function renderWrong() {
 }
 function renderCls() {
   var L = filtered(), G = {};
-  L.forEach(function (r) { var k = (SCN[r.sc] || r.school) + '|' + String(r.cls).toUpperCase(); var o = G[k] = G[k] || { sc: SCN[r.sc] || r.school, cls: String(r.cls).toUpperCase(), n: 0, s: 0, hs: {}, max: 0, viol: 0 }; o.n++; o.s += +r.pts || 0; o.hs[r.sid] = 1; o.max = Math.max(o.max, +r.pts || 0); if (r.viol) o.viol++; });
+  L.forEach(function (r) { var k = (r.school || SCN[r.sc]) + '|' + String(r.cls).toUpperCase(); var o = G[k] = G[k] || { sc: r.school || SCN[r.sc], cls: String(r.cls).toUpperCase(), n: 0, s: 0, hs: {}, max: 0, viol: 0 }; o.n++; o.s += +r.pts || 0; o.hs[r.sid] = 1; o.max = Math.max(o.max, +r.pts || 0); if (r.viol) o.viol++; });
   var A = Object.keys(G).map(function (k) { return G[k]; }).sort(function (a, b) { return (a.sc + a.cls).localeCompare(b.sc + b.cls, 'vi', { numeric: true }); });
   $('#body').innerHTML = '<div class="card"><table><tr><th>Trường</th><th>Lớp</th><th>Số HS</th><th>Số bài</th><th>Điểm TB</th><th>Cao nhất</th><th>Bài có vi phạm</th></tr>' + A.map(function (o) { return '<tr class="cl" data-c="' + esc(o.cls) + '"><td>' + esc(o.sc) + '</td><td><b>' + esc(o.cls) + '</b></td><td>' + Object.keys(o.hs).length + '</td><td>' + o.n + '</td><td class="pt ' + ptc(o.s / o.n) + '">' + vn(o.s / o.n) + '</td><td>' + vn(o.max) + '</td><td>' + o.viol + '</td></tr>'; }).join('') + '</table>' + (A.length ? '<p class="small muted">Bấm vào một lớp để xem danh sách bài của lớp đó.</p>' : '<p class="muted">Chưa có dữ liệu.</p>') + '</div>';
   $$('tr.cl').forEach(function (t) { t.onclick = function () { F.cls = t.dataset.c.replace(/\s/g, ''); view = 'res'; render(); }; });
