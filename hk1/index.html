@@ -113,7 +113,7 @@ var view = LSget(P + 'view', null) || { tab: student && student.sc && student.kg
 function sk() { return P + 'state_' + String((student && student.sid) || 'guest').toLowerCase(); }
 function loadState() { var d = LSget(sk(), null) || {}; d.res = d.res || {}; d.days = d.days || {}; S = { data: d, save: function () { LSset(sk(), S.data); } }; }
 function day() { var t = today(); S.data.days[t] = S.data.days[t] || {}; return S.data.days[t]; }
-function updateWho() { $('#who').innerHTML = student ? esc(student.name) + '<br><span style="opacity:.85">' + esc(student.cls || '') + (student.school ? ' · ' + esc(student.school) : '') + '</span>' : ''; }
+function updateWho() { $('#who').innerHTML = student ? esc(student.name) + (student.stt ? ' · STT ' + student.stt : '') + '<br><span style="opacity:.85">' + esc(student.cls || '') + (student.school ? ' · ' + esc(student.school) : '') + '</span>' : ''; }
 function kindName(k) { return 'Tiếng Anh ' + k.replace(/\D/g, '') + ' – ' + SCH[k.replace(/\d/g, '')].name; }
 function renderLogin() {
   var st = student || {};
@@ -121,16 +121,21 @@ function renderLogin() {
     '<form id="lf"><h3>Thông tin học sinh</h3><label class="f">Họ và tên</label><input class="in" name="name" required value="' + esc(st.name || '') + '"><label class="f">Mã học sinh (hoặc số điện thoại)</label><input class="in" name="sid" required value="' + esc(st.sid || '') + '">' +
     '<label class="f">Em học trường nào? (bấm chọn)</label><div class="schb">' + ['tt', 'vng'].map(function (k) { return '<button type="button" class="btn scb' + (st.sc === k ? ' pri' : '') + '" data-k="' + k + '">' + SCH[k].icon + ' ' + SCH[k].name + '</button>'; }).join('') + '</div><input type="hidden" name="school" value="' + esc(st.school || '') + '"><input type="hidden" name="sc" value="' + esc(st.sc || '') + '">' +
     '<label class="f">Em ôn thi khối nào? (bấm chọn)</label><div class="schb">' + ['10', '11', '12'].map(function (g) { return '<button type="button" class="btn kgb' + (st.kg === g ? ' pri' : '') + '" data-g="' + g + '">Lớp ' + g + '</button>'; }).join('') + '</div><input type="hidden" name="kg" value="' + esc(st.kg || '') + '">' +
-    '<label class="f">Lớp</label><input class="in" name="cls" required value="' + esc(st.cls || '') + '"><label class="f">Giáo viên phụ trách</label><input class="in" name="teacher" required list="kenT" value="' + esc(st.teacher || '') + '"><datalist id="kenT">' + (window.KEN_TEACHERS || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist><div class="err" id="lerr"></div><button class="btn pri big">Vào phòng thi 🚀</button></form></div></div>';
+    '<div style="display:flex;gap:10px"><div style="flex:2"><label class="f">Lớp</label><select class="in" name="cls" id="clsSel"></select></div><div style="flex:1"><label class="f">STT (theo DS điểm danh)</label><select class="in" name="stt"><option value="">– Chọn –</option>' + (function () { var h = ''; for (var i = 1; i <= 100; i++) h += '<option' + (+st.stt === i ? ' selected' : '') + '>' + i + '</option>'; return h; })() + '</select></div></div><label class="f">Giáo viên phụ trách</label><input class="in" name="teacher" required list="kenT" value="' + esc(st.teacher || '') + '"><datalist id="kenT">' + (window.KEN_TEACHERS || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist><div class="err" id="lerr"></div><button class="btn pri big">Vào phòng thi 🚀</button></form></div></div>';
   var f = $('#lf');
-  $$('.scb').forEach(function (b) { b.onclick = function () { $$('.scb').forEach(function (x) { x.classList.remove('pri'); }); b.classList.add('pri'); f.sc.value = b.dataset.k; f.school.value = SCH[b.dataset.k].name; try { f.school.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }; });
-  $$('.kgb').forEach(function (b) { b.onclick = function () { $$('.kgb').forEach(function (x) { x.classList.remove('pri'); }); b.classList.add('pri'); f.kg.value = b.dataset.g; }; });
+  var CL = { vng: ['I', 'I1', 'D', 'D1', 'D2', 'T', 'H', 'P', 'K', 'K01', 'K02', 'D01', 'D02'], tt: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'] };
+  function fillCls() { var sc = f.sc.value, kg = f.kg.value, sel = $('#clsSel'); if (!sc || !kg) { sel.innerHTML = '<option value="">– Chọn trường và khối trước –</option>'; return; } sel.innerHTML = '<option value="">– Chọn lớp –</option>' + CL[sc].map(function (c) { var v = kg + c; return '<option' + (st.cls === v ? ' selected' : '') + '>' + v + '</option>'; }).join(''); }
+  $$('.scb').forEach(function (b) { b.onclick = function () { $$('.scb').forEach(function (x) { x.classList.remove('pri'); }); b.classList.add('pri'); f.sc.value = b.dataset.k; f.school.value = SCH[b.dataset.k].name; fillCls(); }; });
+  $$('.kgb').forEach(function (b) { b.onclick = function () { $$('.kgb').forEach(function (x) { x.classList.remove('pri'); }); b.classList.add('pri'); f.kg.value = b.dataset.g; fillCls(); }; });
+  fillCls();
   f.onsubmit = function (e) {
     e.preventDefault();
-    var s = { name: f.name.value.trim(), sid: f.sid.value.trim(), school: f.school.value.trim(), sc: f.sc.value, kg: f.kg.value, cls: f.cls.value.trim(), teacher: f.teacher.value.trim() };
+    var s = { name: f.name.value.trim(), sid: f.sid.value.trim(), school: f.school.value.trim(), sc: f.sc.value, kg: f.kg.value, cls: f.cls.value.trim(), stt: f.stt.value, teacher: f.teacher.value.trim() };
     if (!s.sc) { $('#lerr').textContent = 'Em bấm chọn trường nhé.'; return; }
     if (!s.kg) { $('#lerr').textContent = 'Em bấm chọn khối Lớp 10, 11 hoặc 12 nhé.'; return; }
-    if (!s.name || !s.sid || !s.cls || !s.teacher) { $('#lerr').textContent = 'Em điền đủ thông tin nhé.'; return; }
+    if (!s.cls) { $('#lerr').textContent = 'Em chọn lớp nhé.'; return; }
+    if (!s.stt) { $('#lerr').textContent = 'Em chọn số thứ tự (STT) theo danh sách điểm danh nhé.'; return; }
+    if (!s.name || !s.sid || !s.teacher) { $('#lerr').textContent = 'Em điền đủ thông tin nhé.'; return; }
             view.tab = s.sc + s.kg; LSset(P + 'view', view);
     student = s; LSset(P + 'student', s); loadState(); updateWho(); renderHome();
   };
@@ -168,7 +173,7 @@ function mixE(E) {
 function needEx(id) { if (window.EXD && EXD[id]) return Promise.resolve(mixE(EXD[id])); return loadScript('data/' + id + '.js?v=' + V).then(function () { return mixE(EXD[id]); }); }
 function renderHome() {
   if (!student) return renderLogin();
-  if (!student.sc || !student.kg) return renderLogin();
+  if (!student.sc || !student.kg || !student.stt) return renderLogin();
   if (!S) loadState();
   var live = LSget(P + 'live_' + student.sid, null), sc = (view.tab || '').replace(/\d/g, '') || student.sc;
   if (!SCH[sc]) sc = student.sc;
@@ -308,9 +313,9 @@ function finish(auto, why) {
   LSset(P + 'live_' + student.sid, null);
   var r = S.data.res[E.id] || { tries: 0, best: 0 }; r.tries++; r.best = Math.max(r.best, G.pts); r.last = G.pts; r.at = today(); r.ts = Date.now(); r.ans = X.ans; r.mix = 1; r.t = E.t; r.kind = E.kind; r.secs = secs; r.viol = X.viol; r.hist = (r.hist || []).concat([G.pts]).slice(-20); S.data.res[E.id] = r;
   var d = day(); d.ex = (d.ex || 0) + 1; S.save();
-  queueSend({ action: 'submit', uid: (st.sid + '_' + Date.now().toString(36)), st: { name: st.name, sid: st.sid, school: st.school, kg: st.kg, cls: st.cls, teacher: st.teacher }, id: E.id, t: E.t, pts: G.pts, ok: G.ok, n: G.n, secs: secs, viol: X.viol, auto: auto ? (why || 'tự nộp') : '',
+  queueSend({ action: 'submit', uid: (st.sid + '_' + Date.now().toString(36)), st: { name: st.name, sid: st.sid, stt: st.stt || '', school: st.school, kg: st.kg, cls: st.cls, teacher: st.teacher }, id: E.id, t: E.t, pts: G.pts, ok: G.ok, n: G.n, secs: secs, viol: X.viol, auto: auto ? (why || 'tự nộp') : '',
     rows: G.rows.map(function (x) { return { o: x.q.oi, n: x.n, u: x.u == null ? '' : (typeof x.u === 'string' ? x.u.trim() : String(x.q.o[x.u]).replace(/<\/?u>/g, '')), c: x.ok ? 1 : x.half ? 0.5 : 0 }; }) });
-  var txt = '📘 KEN ÔN THI HK I – ' + E.t + '\n👤 ' + (st.name || '') + ' · Lớp ' + (st.cls || '') + ' · ' + (st.school || '') + '\n🕒 ' + nowStr() + ' · làm ' + mmss(secs) + ' / ' + E.min + ' phút' + (X.viol ? ' · ⚠️ vi phạm ' + X.viol + ' lần' : '') + (auto ? ' · ' + (why || 'tự nộp') : '') + '\n🎯 ' + vn(G.pts) + ' / 10 điểm (' + G.ok + '/' + G.n + ' câu đúng)' + (r.hist.length > 1 ? '\n📈 Các lần làm: ' + r.hist.map(vn).join(' → ') : '') +
+  var txt = '📘 KEN ÔN THI HK I – ' + E.t + '\n👤 ' + (st.name || '') + (st.stt ? ' · STT ' + st.stt : '') + ' · Lớp ' + (st.cls || '') + ' · ' + (st.school || '') + '\n🕒 ' + nowStr() + ' · làm ' + mmss(secs) + ' / ' + E.min + ' phút' + (X.viol ? ' · ⚠️ vi phạm ' + X.viol + ' lần' : '') + (auto ? ' · ' + (why || 'tự nộp') : '') + '\n🎯 ' + vn(G.pts) + ' / 10 điểm (' + G.ok + '/' + G.n + ' câu đúng)' + (r.hist.length > 1 ? '\n📈 Các lần làm: ' + r.hist.map(vn).join(' → ') : '') +
     (G.ok < G.n ? '\n❌ Câu sai: ' + G.rows.filter(function (x) { return !x.ok; }).map(function (x) { return x.n; }).join(', ') : '');
   showResult(E, X.ans, G, txt, auto ? (why || 'Bài đã được nộp tự động.') : '', r.hist);
 }
