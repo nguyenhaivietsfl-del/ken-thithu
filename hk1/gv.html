@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Trang giáo viên – Kết quả ôn thi HK I (Tức Tranh · Võ Nguyên Giáp)</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Nunito",-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f8f7ff;color:#1f2937;font-size:15px}
+header{background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header b{font-family:"Baloo 2",sans-serif;font-size:19px}header .r{margin-left:auto;font-size:13px}
+main{max-width:1300px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:18px;padding:14px 16px;margin:10px 0;box-shadow:0 3px 14px rgba(139,92,246,.08);border:2px solid #ede9fe}
+h2{font-family:"Baloo 2",sans-serif;margin:0 0 8px;color:#6d28d9;font-size:20px}
+.btn{border:0;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer;background:#ede9fe;color:#5b21b6;font-family:inherit;font-size:14px}
+.btn.pri{background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff}.btn.sm{padding:5px 10px;font-size:12.5px}
+.in,select{padding:8px 10px;border:2px solid #e9d5ff;border-radius:12px;font-size:14px;font-family:inherit;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.tab{border:2px solid #ede9fe;background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;font-family:inherit;color:#5b21b6}.tab.on{background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff;border-color:transparent}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ede9fe;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f5f3ff;position:sticky;top:0;cursor:pointer;white-space:nowrap}
+tr.cl{cursor:pointer}tr.cl:hover{background:#fdf2f8}
+.pt{font-weight:900}.pt.g{color:#16a34a}.pt.m{color:#d97706}.pt.b{color:#e11d48}
+.bar{height:10px;border-radius:6px;background:#fee2e2;min-width:60px;position:relative;overflow:hidden}.bar i{position:absolute;left:0;top:0;bottom:0;background:#f43f5e}
+.muted{color:#6b7280}.small{font-size:12.5px}.wrapt{overflow:auto;max-height:70vh}
+.modal{position:fixed;inset:0;background:rgba(30,20,60,.45);display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;z-index:50;overflow:auto}
+.modal .card{max-width:900px;width:100%}
+.ok{background:#dcfce7}.bad{background:#fee2e2}.half{background:#fef3c7}
+.stat{display:inline-block;background:#f5f3ff;border-radius:14px;padding:8px 14px;margin:4px;text-align:center}.stat b{display:block;font-size:22px;color:#7c3aed}
+u{text-decoration-thickness:2px}
+</style>
+</head>
+<body>
+<header><b>👩‍🏫 Trang giáo viên · Ôn thi HK I</b><span class="small">THPT Tức Tranh · THPT Võ Nguyên Giáp</span><span class="r" id="hr"></span></header>
+<main id="app"></main>
+<script src="config.js?v=1"></script>
+<script src="data/meta.js?v=20261217"></script>
+<script>
+var app = document.getElementById('app'), PW = sessionStorage.getItem('hk1gv_pw') || '', ROWS = [], view = 'res', F = { sc: '', kg: '', cls: '', id: '', q: '', from: '', best: false };
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function escU(s) { return esc(s).replace(/&lt;(\/?)u&gt;/g, '<$1u>'); }
+function dec(s) { try { var b = atob(String(s).split('').reverse().join('')); return JSON.parse(decodeURIComponent(escape(b))); } catch (e) { return null; } }
+function vn(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+function mmss(s) { s = +s || 0; return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function dt(t) { var d = new Date(t); return isNaN(d) ? String(t) : d.getDate() + '/' + (d.getMonth() + 1) + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+function api(o) { o.pw = PW; return fetch(HK1_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+function loadScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+function needEx(id) { return window.EXD && EXD[id] ? Promise.resolve(EXD[id]) : loadScript('data/' + id + '.js?v=20261217').then(function () { return EXD[id]; }); }
+var SCN = { tt: 'THPT Tức Tranh', vng: 'THPT Võ Nguyên Giáp' };
+function scOf(r) { return String(r.id || '').replace(/\d.*/, ''); }
+function kgOf(r) { return (String(r.id || '').match(/^\D+(\d\d)/) || [])[1] || r.kg; }
+function login() {
+  app.innerHTML = '<div class="card" style="max-width:440px;margin:8vh auto;text-align:center"><div style="font-size:44px">🔐</div><h2>Đăng nhập giáo viên</h2><p class="muted small">Xem kết quả ôn thi HK I của học sinh (dữ liệu riêng của web ôn thi HK I).</p>' + (window.HK1_URL ? '' : '<p style="color:#e11d48;font-weight:700">Chưa cấu hình HK1_URL trong config.js</p>') + '<form id="lf" class="row" style="justify-content:center"><input class="in" type="password" name="pw" placeholder="Mật khẩu" autocomplete="current-password" style="flex:1"><button class="btn pri">Vào</button></form><div id="er" style="color:#e11d48;margin-top:8px"></div></div>';
+  $('#lf').onsubmit = function (e) { e.preventDefault(); PW = this.pw.value; load(); };
+}
+function load() {
+  $('#hr').textContent = 'Đang tải…';
+  api({ action: 'list' }).then(function (j) {
+    if (!j.ok) { sessionStorage.removeItem('hk1gv_pw'); login(); $('#er') && ($('#er').textContent = j.err || 'Lỗi'); $('#hr').textContent = ''; return; }
+    sessionStorage.setItem('hk1gv_pw', PW); ROWS = j.rows.map(function (r) { try { r.dd = JSON.parse(r.d || '[]'); } catch (e) { r.dd = []; } r.sc = scOf(r); r.kg = kgOf(r); return r; }).reverse();
+    $('#hr').innerHTML = ROWS.length + ' bài nộp · <a href="#" id="rl" style="color:#fff">Tải lại</a> · <a href="#" id="lo" style="color:#fff">Thoát</a>';
+    $('#rl').onclick = function (e) { e.preventDefault(); load(); }; $('#lo').onclick = function (e) { e.preventDefault(); PW = ''; sessionStorage.removeItem('hk1gv_pw'); login(); };
+    render();
+  }).catch(function () { $('#hr').textContent = 'Lỗi mạng'; if (!ROWS.length) login(); });
+}
+function filtered(skipBest) {
+  var q = F.q.toLowerCase(), from = F.from ? new Date(F.from).getTime() : 0;
+  var L = ROWS.filter(function (r) { return (!F.sc || r.sc === F.sc) && (!F.kg || r.kg === F.kg) && (!F.cls || String(r.cls).toUpperCase().replace(/\s/g, '') === F.cls) && (!F.id || r.id === F.id) && (!q || (r.name + ' ' + r.sid).toLowerCase().indexOf(q) >= 0) && (!from || +r.at >= from); });
+  if (F.best && !skipBest) { var m = {}; L.forEach(function (r) { var k = r.sid + '|' + r.id; if (!m[k] || r.pts > m[k].pts) m[k] = r; }); L = L.filter(function (r) { return m[r.sid + '|' + r.id] === r; }); }
+  return L;
+}
+function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }).sort(function (x, y) { return String(x).localeCompare(String(y), 'vi', { numeric: true }); }); }
+function filtersHtml() {
+  var base = ROWS.filter(function (r) { return (!F.sc || r.sc === F.sc) && (!F.kg || r.kg === F.kg); });
+  var cls = uniq(base.map(function (r) { return String(r.cls).toUpperCase().replace(/\s/g, ''); }));
+  var tests = []; ['tt', 'vng'].forEach(function (s) { ['10', '11', '12'].forEach(function (g) { if ((!F.sc || F.sc === s) && (!F.kg || F.kg === g)) (EXMETA[s + g] || []).forEach(function (e) { tests.push(e); }); }); });
+  return '<div class="row">' +
+    '<select id="fsc"><option value="">Tất cả trường</option><option value="tt"' + (F.sc === 'tt' ? ' selected' : '') + '>THPT Tức Tranh</option><option value="vng"' + (F.sc === 'vng' ? ' selected' : '') + '>THPT Võ Nguyên Giáp</option></select>' +
+    '<select id="fkg"><option value="">Tất cả khối</option>' + ['10', '11', '12'].map(function (g) { return '<option' + (F.kg === g ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select>' +
+    '<select id="fcls"><option value="">Tất cả lớp</option>' + cls.map(function (c) { return '<option' + (F.cls === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+    '<select id="fid"><option value="">Tất cả đề</option>' + tests.map(function (e) { return '<option value="' + e.id + '"' + (F.id === e.id ? ' selected' : '') + '>' + esc(e.t) + '</option>'; }).join('') + '</select>' +
+    '<input class="in" id="fq" placeholder="🔎 Tên / mã HS" value="' + esc(F.q) + '" style="width:150px">' +
+    '<label class="small">Từ ngày <input class="in" type="date" id="ffrom" value="' + esc(F.from) + '"></label>' +
+    '<label class="small"><input type="checkbox" id="fbest"' + (F.best ? ' checked' : '') + '> Chỉ lấy lần cao nhất của mỗi HS/đề</label></div>';
+}
+function render() {
+  var T = [['res', '📋 Kết quả'], ['wrong', '❗ Câu hay sai'], ['cls', '🏫 Thống kê lớp']];
+  app.innerHTML = '<div class="tabs">' + T.map(function (t) { return '<button class="tab' + (view === t[0] ? ' on' : '') + '" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="card">' + filtersHtml() + '</div><div id="body"></div>';
+  $$('.tab').forEach(function (b) { b.onclick = function () { view = b.dataset.v; render(); }; });
+  var bind = function (id, k, f) { var el = $('#' + id); el.onchange = function () { F[k] = el.type === 'checkbox' ? el.checked : el.value; if (f) f(); render(); }; };
+  bind('fsc', 'sc', function () { F.cls = ''; F.id = ''; }); bind('fkg', 'kg', function () { F.cls = ''; F.id = ''; }); bind('fcls', 'cls'); bind('fid', 'id'); bind('ffrom', 'from'); bind('fbest', 'best');
+  var fq = $('#fq'), tq; fq.oninput = function () { clearTimeout(tq); tq = setTimeout(function () { F.q = fq.value; var p = fq.selectionStart; render(); var n = $('#fq'); n.focus(); n.setSelectionRange(p, p); }, 400); };
+  ({ res: renderRes, wrong: renderWrong, cls: renderCls })[view]();
+}
+function ptc(p) { return p >= 8 ? 'g' : p >= 5 ? 'm' : 'b'; }
+function renderRes() {
+  var L = filtered(), avg = L.length ? L.reduce(function (a, r) { return a + (+r.pts || 0); }, 0) / L.length : 0;
+  var h = '<div class="card"><div class="row"><span class="stat"><b>' + L.length + '</b>bài</span><span class="stat"><b>' + uniq(L.map(function (r) { return r.sid; })).length + '</b>học sinh</span><span class="stat"><b>' + vn(avg) + '</b>điểm TB</span><span class="stat"><b>' + L.filter(function (r) { return r.pts >= 5; }).length + '</b>bài ≥ 5</span><span class="stat"><b>' + L.filter(function (r) { return r.viol > 0; }).length + '</b>bài có vi phạm</span><span style="flex:1"></span><button class="btn" id="csv">⬇️ Tải Excel (CSV)</button></div>';
+  h += '<div class="wrapt" style="margin-top:8px"><table><tr><th>Lúc nộp</th><th>Họ tên</th><th>Mã HS</th><th>Lớp</th><th>Trường</th><th>Đề</th><th>Điểm</th><th>Đúng</th><th>Thời gian</th><th>Vi phạm</th><th>Ghi chú</th></tr>' +
+    L.map(function (r, i) { return '<tr class="cl" data-i="' + i + '"><td>' + dt(r.at) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.sid) + '</td><td>' + esc(r.cls) + '</td><td>' + esc(SCN[r.sc] || r.school) + '</td><td>' + esc(String(r.t).split(' – ')[0]) + '</td><td class="pt ' + ptc(r.pts) + '">' + vn(r.pts) + '</td><td>' + r.ok + '/' + r.n + '</td><td>' + mmss(r.secs) + '</td><td>' + (r.viol ? '⚠️ ' + r.viol : '') + '</td><td class="small">' + (r.auto ? 'Tự nộp' : '') + '</td></tr>'; }).join('') + '</table></div>' + (L.length ? '' : '<p class="muted">Chưa có bài nộp phù hợp bộ lọc.</p>') + '</div>';
+  $('#body').innerHTML = h;
+  $$('tr.cl').forEach(function (t) { t.onclick = function () { detail(L[+t.dataset.i]); }; });
+  $('#csv').onclick = function () {
+    var head = ['Lúc nộp', 'Họ tên', 'Mã HS', 'Trường', 'Khối', 'Lớp', 'GV', 'Đề', 'Điểm', 'Câu đúng', 'Tổng câu', 'Thời gian (phút)', 'Vi phạm', 'Tự nộp'];
+    var rows = L.map(function (r) { return [new Date(r.at).toLocaleString('vi-VN'), r.name, r.sid, SCN[r.sc] || r.school, r.kg, r.cls, r.teacher, r.t, vn(r.pts), r.ok, r.n, vn(r.secs / 60), r.viol, r.auto ? 'x' : '']; });
+    var csv = '\ufeff' + [head].concat(rows).map(function (a) { return a.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Ket qua on thi HK1 - ' + new Date().toLocaleDateString('vi-VN').replace(/\//g, '.') + '.csv'; a.click();
+  };
+}
+function qInfo(E) { var K = dec(E.K) || [], L = [], k = 0; E.g.forEach(function (g) { g.q.forEach(function (q) { L.push({ g: g, q: q, a: K[k], i: k }); k++; }); }); return L; }
+function ansTxt(x) { var a = x.a; if (a && typeof a === 'object') return a.raw; return x.q.o ? String(x.q.o[a]).replace(/<\/?u>/g, '') : ''; }
+function detail(r) {
+  needEx(r.id).then(function (E) {
+    var Q = qInfo(E), byO = {}; (r.dd || []).forEach(function (d) { byO[d.o] = d; });
+    var h = '<div class="card"><div class="row"><h2 style="margin:0">' + esc(r.name) + ' · ' + esc(r.cls) + '</h2><span style="flex:1"></span><button class="btn" id="cx">✕ Đóng</button></div><p class="small">' + esc(r.t) + ' · nộp ' + dt(r.at) + ' · làm ' + mmss(r.secs) + (r.viol ? ' · ⚠️ vi phạm ' + r.viol + ' lần' : '') + (r.auto ? ' · tự nộp' : '') + '</p><p><span class="pt ' + ptc(r.pts) + '" style="font-size:26px">' + vn(r.pts) + '/10</span> · ' + r.ok + '/' + r.n + ' câu đúng</p>' +
+      '<table><tr><th>Câu (gốc)</th><th>Câu HS thấy</th><th>Nội dung</th><th>HS trả lời</th><th>Đáp án</th></tr>' + Q.map(function (x) { var d = byO[x.i] || {}, cl = d.c === 1 ? 'ok' : d.c === 0.5 ? 'half' : 'bad'; return '<tr class="' + cl + '"><td>' + x.q.n + '</td><td>' + (d.n || '') + '</td><td class="small">' + escU(String(x.q.s || '').slice(0, 160)) + (x.q.s ? '' : '<i class="muted">(câu trong bài đọc/nghe)</i>') + '</td><td>' + esc(d.u || '(bỏ trống)') + '</td><td><b>' + esc(ansTxt(x)) + '</b></td></tr>'; }).join('') + '</table></div>';
+    var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = h; document.body.appendChild(m);
+    m.onclick = function (e) { if (e.target === m) m.remove(); }; $('#cx', m).onclick = function () { m.remove(); };
+  });
+}
+var TYPES = [[/Listen/i, '🎧 Nghe hiểu'], [/underlined part differs|pronunciation/i, '🔤 Phát âm'], [/primary stress|stress/i, '🎵 Trọng âm'], [/CLOSEST/, '🔁 Từ đồng nghĩa'], [/OPPOSITE/, '↔️ Từ trái nghĩa'], [/needs correction/i, '🛠️ Tìm lỗi sai'], [/arrangement/i, '🧩 Sắp xếp câu/hội thoại'], [/numbered blanks|best fits/i, '📝 Điền từ vào đoạn văn'], [/Read the following/i, '📖 Đọc hiểu'], [/correct form of the verbs/i, '✍️ Chia động từ'], [/Complete the sentences/i, '✍️ Hoàn thành câu từ gợi ý'], [/Rewrite/i, '✍️ Viết lại câu'], [/correct answer/i, '📚 Ngữ pháp – Từ vựng']];
+function typeOf(instr) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0].test(instr)) return TYPES[i][1]; return 'Khác'; }
+function renderWrong() {
+  var L = filtered(true), ids = uniq(L.map(function (r) { return r.id; }));
+  $('#body').innerHTML = '<div class="card">⏳ Đang tổng hợp…</div>';
+  Promise.all(ids.map(needEx)).then(function () {
+    var byQ = {}, byT = {};
+    L.forEach(function (r) { var Q = qInfo(EXD[r.id]); (r.dd || []).forEach(function (d) { var x = Q[d.o]; if (!x) return; var k = r.id + '|' + d.o, t = typeOf(x.g.i); var o = byQ[k] = byQ[k] || { id: r.id, x: x, n: 0, w: 0, wa: {} }; o.n++; if (d.c < 1) { o.w++; var u = d.u || '(bỏ trống)'; o.wa[u] = (o.wa[u] || 0) + 1; } var tt = byT[t] = byT[t] || { n: 0, w: 0 }; tt.n++; if (d.c < 1) tt.w++; }); });
+    var TL = Object.keys(byT).map(function (k) { return [k, byT[k]]; }).sort(function (a, b) { return b[1].w / b[1].n - a[1].w / a[1].n; });
+    var QL = Object.keys(byQ).map(function (k) { return byQ[k]; }).filter(function (o) { return o.w > 0 && o.n >= (F.id ? 1 : 2); }).sort(function (a, b) { return b.w / b.n - a.w / a.n || b.n - a.n; }).slice(0, 60);
+    var h = '<div class="card"><h2>Dạng bài hay sai</h2><p class="small muted">Tính trên ' + L.length + ' bài theo bộ lọc. Chọn một đề cụ thể ở bộ lọc để xem từng câu của đề đó.</p><table><tr><th>Dạng</th><th>Lượt trả lời</th><th>Tỉ lệ sai</th><th></th></tr>' + TL.map(function (t) { var p = t[1].w / t[1].n * 100; return '<tr><td><b>' + t[0] + '</b></td><td>' + t[1].n + '</td><td>' + Math.round(p) + '%</td><td style="width:40%"><div class="bar"><i style="width:' + p + '%"></i></div></td></tr>'; }).join('') + '</table></div>';
+    h += '<div class="card"><h2>Những câu hay sai nhất</h2><table><tr><th>Đề · Câu</th><th>Dạng</th><th>Nội dung câu hỏi</th><th>Đáp án đúng</th><th>Sai</th><th>HS hay chọn nhầm</th></tr>' + QL.map(function (o) { var p = o.w / o.n * 100, wa = Object.keys(o.wa).sort(function (a, b) { return o.wa[b] - o.wa[a]; }).slice(0, 2); return '<tr><td>' + esc(String((EXMETA[o.id.replace(/_.*/, '')] || []).filter(function (e) { return e.id === o.id; }).map(function (e) { return e.t.split(' · ')[0]; })[0] || o.id)) + ' · <b>Câu ' + o.x.q.n + '</b><br><span class="small muted">' + esc(o.id.replace('_', ' ').toUpperCase()) + '</span></td><td class="small">' + typeOf(o.x.g.i) + '</td><td class="small">' + (o.x.q.s ? escU(String(o.x.q.s).slice(0, 200)) : '<i class="muted">(câu hỏi theo bài đọc/bài nghe)</i>') + (o.x.q.o ? '<br><span class="muted">' + o.x.q.o.map(function (t, j) { return 'ABCD'[j] + '. ' + escU(t); }).join(' &nbsp; ') + '</span>' : '') + '</td><td><b>' + esc(ansTxt(o.x)) + '</b></td><td><b style="color:#e11d48">' + Math.round(p) + '%</b><br><span class="small">' + o.w + '/' + o.n + '</span></td><td class="small">' + wa.map(function (u) { return esc(u) + ' (' + o.wa[u] + ')'; }).join('<br>') + '</td></tr>'; }).join('') + '</table>' + (QL.length ? '' : '<p class="muted">Chưa đủ dữ liệu.</p>') + '</div>';
+    $('#body').innerHTML = h;
+  });
+}
+function renderCls() {
+  var L = filtered(), G = {};
+  L.forEach(function (r) { var k = (SCN[r.sc] || r.school) + '|' + String(r.cls).toUpperCase(); var o = G[k] = G[k] || { sc: SCN[r.sc] || r.school, cls: String(r.cls).toUpperCase(), n: 0, s: 0, hs: {}, max: 0, viol: 0 }; o.n++; o.s += +r.pts || 0; o.hs[r.sid] = 1; o.max = Math.max(o.max, +r.pts || 0); if (r.viol) o.viol++; });
+  var A = Object.keys(G).map(function (k) { return G[k]; }).sort(function (a, b) { return (a.sc + a.cls).localeCompare(b.sc + b.cls, 'vi', { numeric: true }); });
+  $('#body').innerHTML = '<div class="card"><table><tr><th>Trường</th><th>Lớp</th><th>Số HS</th><th>Số bài</th><th>Điểm TB</th><th>Cao nhất</th><th>Bài có vi phạm</th></tr>' + A.map(function (o) { return '<tr class="cl" data-c="' + esc(o.cls) + '"><td>' + esc(o.sc) + '</td><td><b>' + esc(o.cls) + '</b></td><td>' + Object.keys(o.hs).length + '</td><td>' + o.n + '</td><td class="pt ' + ptc(o.s / o.n) + '">' + vn(o.s / o.n) + '</td><td>' + vn(o.max) + '</td><td>' + o.viol + '</td></tr>'; }).join('') + '</table>' + (A.length ? '<p class="small muted">Bấm vào một lớp để xem danh sách bài của lớp đó.</p>' : '<p class="muted">Chưa có dữ liệu.</p>') + '</div>';
+  $$('tr.cl').forEach(function (t) { t.onclick = function () { F.cls = t.dataset.c.replace(/\s/g, ''); view = 'res'; render(); }; });
+}
+if (PW && window.HK1_URL) load(); else login();
+</script>
+<footer style="text-align:center;font-size:12px;color:#6b7280;padding:16px">Created by Nguyen Hai Viet – Lecturer at School of Foreign Languages, Thai Nguyen University</footer>
+</body>
+</html>
