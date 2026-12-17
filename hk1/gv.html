@@ -37,7 +37,7 @@ u{text-decoration-thickness:2px}
 <script src="config.js?v=2"></script>
 <script src="data/meta.js?v=20261217b"></script>
 <script>
-var app = document.getElementById('app'), PW = sessionStorage.getItem('hk1gv_pw') || '', ROWS = [], view = 'res', F = { sc: '', kg: '', cls: '', id: '', q: '', from: '', best: false };
+var LASTLOAD = null, AUTO = !!sessionStorage.getItem('hk1gv_auto'), app = document.getElementById('app'), PW = sessionStorage.getItem('hk1gv_pw') || '', ROWS = [], view = 'res', F = { sc: '', kg: '', cls: '', id: '', q: '', from: '', best: false };
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -61,8 +61,8 @@ function load() {
   api({ action: 'list' }).then(function (j) {
     if (!j.ok) { sessionStorage.removeItem('hk1gv_pw'); login(); $('#er') && ($('#er').textContent = j.err || 'Lỗi'); $('#hr').textContent = ''; return; }
     sessionStorage.setItem('hk1gv_pw', PW); ROWS = j.rows.map(function (r) { try { r.dd = JSON.parse(r.d || '[]'); } catch (e) { r.dd = []; } r.sc = scOf(r); r.kg = kgOf(r); return r; }).reverse();
-    $('#hr').innerHTML = ROWS.length + ' bài nộp · <a href="#" id="rl" style="color:#fff">Tải lại</a> · <a href="#" id="lo" style="color:#fff">Thoát</a>';
-    $('#rl').onclick = function (e) { e.preventDefault(); load(); }; $('#lo').onclick = function (e) { e.preventDefault(); PW = ''; sessionStorage.removeItem('hk1gv_pw'); login(); };
+    LASTLOAD = new Date(); $('#hr').innerHTML = ROWS.length + ' bài nộp · <a href="#" id="lo" style="color:#fff">Thoát</a>';
+    $('#lo').onclick = function (e) { e.preventDefault(); PW = ''; sessionStorage.removeItem('hk1gv_pw'); login(); };
     render();
   }).catch(function () { $('#hr').textContent = 'Lỗi mạng'; if (!ROWS.length) login(); });
 }
@@ -88,8 +88,10 @@ function filtersHtml() {
 }
 function render() {
   var T = [['res', '📋 Kết quả'], ['wrong', '❗ Câu hay sai'], ['cls', '🏫 Thống kê lớp']];
-  app.innerHTML = '<div class="tabs">' + T.map(function (t) { return '<button class="tab' + (view === t[0] ? ' on' : '') + '" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="card">' + filtersHtml() + '</div><div id="body"></div>';
+  app.innerHTML = '<div class="tabs">' + T.map(function (t) { return '<button class="tab' + (view === t[0] ? ' on' : '') + '" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '<span style="flex:1"></span><span class="small muted" style="align-self:center">Cập nhật lúc ' + (LASTLOAD ? LASTLOAD.getHours() + ':' + ('0' + LASTLOAD.getMinutes()).slice(-2) : '') + '</span><button class="btn pri" id="refresh">🔄 Làm mới</button><label class="small" style="align-self:center"><input type="checkbox" id="auto"' + (AUTO ? ' checked' : '') + '> Tự làm mới mỗi 1 phút</label></div><div class="card">' + filtersHtml() + '</div><div id="body"></div>';
   $$('.tab').forEach(function (b) { b.onclick = function () { view = b.dataset.v; render(); }; });
+  $('#refresh').onclick = function () { this.disabled = true; this.textContent = '⏳ Đang tải…'; load(); };
+  $('#auto').onchange = function () { AUTO = this.checked; sessionStorage.setItem('hk1gv_auto', AUTO ? '1' : ''); };
   var bind = function (id, k, f) { var el = $('#' + id); el.onchange = function () { F[k] = el.type === 'checkbox' ? el.checked : el.value; if (f) f(); render(); }; };
   bind('fsc', 'sc', function () { F.cls = ''; F.id = ''; }); bind('fkg', 'kg', function () { F.cls = ''; F.id = ''; }); bind('fcls', 'cls'); bind('fid', 'id'); bind('ffrom', 'from'); bind('fbest', 'best');
   var fq = $('#fq'), tq; fq.oninput = function () { clearTimeout(tq); tq = setTimeout(function () { F.q = fq.value; var p = fq.selectionStart; render(); var n = $('#fq'); n.focus(); n.setSelectionRange(p, p); }, 400); };
@@ -144,6 +146,7 @@ function renderCls() {
   $('#body').innerHTML = '<div class="card"><table><tr><th>Trường</th><th>Lớp</th><th>Số HS</th><th>Số bài</th><th>Điểm TB</th><th>Cao nhất</th><th>Bài có vi phạm</th></tr>' + A.map(function (o) { return '<tr class="cl" data-c="' + esc(o.cls) + '"><td>' + esc(o.sc) + '</td><td><b>' + esc(o.cls) + '</b></td><td>' + Object.keys(o.hs).length + '</td><td>' + o.n + '</td><td class="pt ' + ptc(o.s / o.n) + '">' + vn(o.s / o.n) + '</td><td>' + vn(o.max) + '</td><td>' + o.viol + '</td></tr>'; }).join('') + '</table>' + (A.length ? '<p class="small muted">Bấm vào một lớp để xem danh sách bài của lớp đó.</p>' : '<p class="muted">Chưa có dữ liệu.</p>') + '</div>';
   $$('tr.cl').forEach(function (t) { t.onclick = function () { F.cls = t.dataset.c.replace(/\s/g, ''); view = 'res'; render(); }; });
 }
+setInterval(function () { if (AUTO && PW && !document.querySelector('.modal') && document.activeElement && document.activeElement.id !== 'fq') load(); }, 60000);
 if (PW && window.HK1_URL) load(); else login();
 </script>
 <footer style="text-align:center;font-size:12px;color:#6b7280;padding:16px">Created by Nguyen Hai Viet – Lecturer at School of Foreign Languages, Thai Nguyen University</footer>
